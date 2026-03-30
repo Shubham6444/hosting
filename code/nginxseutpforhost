@@ -1,0 +1,30 @@
+
+defult.nginxsoft.conf
+server {
+    listen 80;
+    server_name nginxsoft.online www.nginxsoft.online;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000; # user app port
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+} 
+then sudo certbot --nginx -d nginxsoft.online -d www.nginxsoft.online --non-interactive --agree-tos -m ssl@server.com --redirect
+
+
+2. blcl randong subdmon http
+ defult 
+ server {
+    listen 80 default_server;
+    server_name _;
+    return 444;  # drop all random HTTP
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_certificate /etc/letsencrypt/live/nginxsoft.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nginxsoft.online/privkey.pem;
+    return 444;  # drop unknown HTTPS
+}

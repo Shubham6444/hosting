@@ -1,0 +1,32 @@
+docker network create mynet
+
+docker run -d \
+  --name mysql_server \
+  --network mynet \
+  -e MYSQL_ROOT_PASSWORD=SuperSecreto4EwaR7oQAVEBScEBJs25W8X \
+  -p 3306:3306 \
+  -v mysql_data:/var/lib/mysql \
+  mysql:8
+
+docker run -d \
+  --name phpmyadmin \
+  --network mynet \
+  -p 8082:80 \
+  -e PMA_HOST=mysql_server \
+  phpmyadmin/phpmyadmin
+
+
+
+
+
+
+  docker run -d \
+  --name mongo-shared \
+  -p 27017:27017 \
+  -v /home/skm/mongo-data:/data/db \
+  -e MONGO_INITDB_ROOT_USERNAME=admin \
+  -e MONGO_INITDB_ROOT_PASSWORD=SuperSecret123 \
+  mongo:7 --bind_ip_all
+
+
+sudo mount 72.60.202.109:/srv/nfs/shared ~/nfs-share

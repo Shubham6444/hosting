@@ -1,0 +1,132 @@
+# ──────────────────────────────────────────────
+# Full nginxsoft.online configuration
+# ──────────────────────────────────────────────
+
+# Define WebSocket upgrade mapping in http context
+# This must go in /etc/nginx/nginx.conf inside "http { ... }"
+# map $http_upgrade $connection_upgrade {
+#     default upgrade;
+#     ''      close;
+# }
+
+server {
+    listen 443 ssl http2;
+    server_name nginxsoft.online www.nginxsoft.online;
+
+    ssl_certificate /etc/letsencrypt/live/nginxsoft.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nginxsoft.online/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    # ── Main app
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # ── Optional /ngx/ path for frontend assets
+    location /ngx/ {
+        rewrite ^/ngx/(.*)$ /$1 break;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 100M;
+    }
+
+    # ── API backend
+    location /api/ {
+        proxy_pass http://127.0.0.1:2000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 100M;
+    }
+
+    # ── Terminal SSH (WebSocket)
+    location /terminal-ssh {
+        proxy_pass http://127.0.0.1:2000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # ── phpMyAdmin
+ location /phpmyadmin/ {
+    proxy_pass http://127.0.0.1:8082/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_redirect off;
+    proxy_buffering off;
+
+    proxy_http_version 1.1;
+}
+
+# redirect /phpmyadmin → /phpmyadmin/
+location = /phpmyadmin {
+    return 301 /phpmyadmin/;
+}
+}
+
+# ── HTTP → HTTPS redirection
+server {
+    listen 80;
+    server_name nginxsoft.online www.nginxsoft.online;
+
+    # Redirect all traffic to https
+    return 301 https://$host$request_uri;
+}
+
+server {
+    server_name sql.nginxsoft.online;
+
+    # SSL certs
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/sql.nginxsoft.online/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/sql.nginxsoft.online/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    # phpMyAdmin proxy
+    location / {
+        proxy_pass http://127.0.0.1:8082/;  # note trailing slash
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_redirect off;
+        proxy_buffering off;
+
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+
+}
+
+# Redirect HTTP → HTTPS
+server {
+    if ($host = sql.nginxsoft.online) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    listen 80;
+    server_name sql.nginxsoft.online;
+
+    return 301 https://$host$request_uri;
+
+
+}

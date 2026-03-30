@@ -1,0 +1,38 @@
+[
+  {
+    "username": "shubhamd",
+    "password": "123456",
+    "os": "debian",
+    "container": "vps_shubhamd",
+    "network": "shubhamd_network",
+    "port": 34945,
+    "ram": "500mb",
+    "cpu": "0.2",
+    "volume": "/home/skm/lab/hosting/vpsdata/shubhamd"
+  },
+  {
+    "username": "shubham",
+    "password": "123456",
+    "os": "ubuntu",
+    "container": "vps_shubham",
+    "network": "shubham_network",
+    "port": 41643,
+    "ram": "500mb",
+    "cpu": "0.2",
+    "volume": "/home/skm/lab/hosting/vpsdata/shubham",
+    "perched": 1
+  },
+  {
+    "username": "Shubham",
+    "password": 123456,
+    "os": "ubuntu",
+    "container": "vps_Shubham",
+    "network": "Shubham_network",
+    "sshPort": 36413,
+    "httpPort": 35053,
+    "ram": "500mb",
+    "cpu": "0.2",
+    "volume": "/home/skm/lab/hosting/vpsdata/Shubham",
+    "purched": 1
+  }
+]
